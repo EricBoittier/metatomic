@@ -16,10 +16,10 @@
       ],
       "cell": [
         [5.55, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
+        [0.0, 5.3, 0.0],
         [0.0, 0.07, 5.48]
       ],
-      "pbc": [true, false, true]
+      "pbc": [true, true, true]
     }
   ],
   "selected_atoms": null,
