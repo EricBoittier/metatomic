@@ -2,6 +2,9 @@
 A minimal engine, used to run the frozen models of the regression tests. It loads them
 with the metatomic-torch legacy plugin and runs them with the metatomic-core API, like
 an engine using the metatomic C or C++ API would.
+
+``update-references.py`` runs the same engine with released versions of metatomic to
+generate the references.
 """
 
 from typing import Dict, List

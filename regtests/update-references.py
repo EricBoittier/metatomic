@@ -28,10 +28,10 @@ DEFAULT_EXTRA_INDEX = "https://download.pytorch.org/whl/cpu"
 # Maximal size of a reference file, in bytes
 MAX_REFERENCE_SIZE = 100 * 1024
 
-# What the engine needs to run a model.
+# What metatomic_regtest/engine.py needs to run a model. metatomic-torch 0.2.0 is the
+# first version built on metatomic-core, and it depends on metatomic-core.
 DEPENDENCIES = [
-    "metatomic-torch",
-    "metatensor-operations",
+    "metatomic-torch>=0.2.0.dev0",
     "vesin",
     "torch==2.13.*",
     "numpy",
@@ -289,6 +289,8 @@ def regenerate(case: str, force: bool, relock: bool, python: str) -> bool:
 
 def deviation(actual, expected) -> str:
     """Summarize how far ``actual`` is from ``expected``."""
+    import numpy as np
+
     lines = []
     for key, expected_block in expected.items():
         try:
@@ -313,12 +315,13 @@ def deviation(actual, expected) -> str:
                 lines.append(f"+++++     {name} gradients: missing in the new output")
 
         for what, new, old in arrays:
+            new, old = np.asarray(new, np.float64), np.asarray(old, np.float64)
             if new.shape != old.shape:
                 lines.append(f"+++++     {what}: shape changed")
                 continue
 
-            delta = (new.double() - old.double()).abs()
-            scale = old.double().abs().clamp(min=1e-100)
+            delta = np.abs(new - old)
+            scale = np.maximum(np.abs(old), 1e-100)
             lines.append(
                 f"+++++     {what}: max absolute {delta.max():.3e}, "
                 f"max relative {(delta / scale).max():.3e}"
@@ -390,10 +393,10 @@ def check(case: str, models: dict) -> list:
 
 
 def generate(case: str) -> bool:
-    import metatensor_torch as mts
+    import metatensor as mts
 
     import metatomic_regtest as regtest
-    from metatomic_regtest import reference_engine
+    from metatomic_regtest import engine
 
     directory = case_directory(case)
     input = regtest.load_input(os.path.join(directory, "input.json"))
@@ -405,8 +408,8 @@ def generate(case: str) -> bool:
             existing[name] = mts.load(path)
 
     print(f"+++++ {case}: running {input.model}")
-    model = reference_engine.load_model(input.model)
-    outputs = reference_engine.run_model(model, input)
+    model = engine.load_model(input.model)
+    outputs = engine.run_model(model, input)
 
     for name, output in input.outputs.items():
         path = os.path.join(directory, output["reference"])

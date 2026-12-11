@@ -94,3 +94,34 @@ Then generate the reference outputs:
 python update-references.py --list
 python update-references.py <name-of-case>
 ```
+
+`update-references.py` runs the same engine as the tests
+(`metatomic_regtest/engine.py`), but in a virtual environment under
+`build/venvs/references/` that holds released versions of metatomic-core and
+metatomic-torch from PyPI. The references therefore do not depend on the code
+being tested. `references/<case>/references.lock` records the exact version of
+every package in that environment, and checksums of `input.json` and of the
+reference files; `python update-references.py --check` compares these
+checksums with the files, without running any model. As with `models.lock`,
+regenerating a case reuses the locked versions, and `--relock` moves it to the
+latest release:
+
+```bash
+python update-references.py --all --relock
+```
+
+To try the reference generation with a version of metatomic that is not
+released yet, build a metatomic-torch wheel from this repository and let pip
+find it through `PIP_FIND_LINKS`. Build it in an environment that has
+metatomic-core and the torch version in `DEPENDENCIES` of
+`update-references.py` installed, since the wheel only works with the torch it
+was built against. The wheel depends on `../python/metatomic_core` by path, so
+pip builds metatomic-core from this repository as well. Do not commit the
+`references.lock` files this writes, since they record these local builds
+instead of released versions.
+
+```bash
+pip install ../python/metatomic_core "torch==2.13.*" metatensor-torch setuptools cmake
+pip wheel --no-deps --no-build-isolation ../python/metatomic_torch -w wheels/
+PIP_FIND_LINKS=wheels/ python update-references.py <name-of-case> --relock
+```
